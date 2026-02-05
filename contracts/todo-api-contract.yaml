@@ -1,0 +1,468 @@
+openapi: 3.0.0
+info:
+  title: Todo Application API
+  description: API for Todo Full-Stack Web Application with JWT Authentication
+  version: 1.0.0
+servers:
+  - url: https://api.todoapp.com/v1
+    description: Production server
+  - url: http://localhost:8000/v1
+    description: Development server
+
+paths:
+  /auth/signup:
+    post:
+      summary: Register a new user
+      description: Creates a new user account with email and password
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegistrationRequest'
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          description: Invalid input or user already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+
+  /auth/signin:
+    post:
+      summary: Authenticate user
+      description: Authenticates user with email and password, returns JWT token
+      tags:
+        - Authentication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserLoginRequest'
+      responses:
+        '200':
+          description: User authenticated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+  /auth/signout:
+    post:
+      summary: Logout user
+      description: Logs out the current user
+      tags:
+        - Authentication
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: User logged out successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+  /users/me:
+    get:
+      summary: Get current user profile
+      description: Retrieves the profile of the currently authenticated user
+      tags:
+        - Users
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Current user profile retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+  /users/{user_id}/todos:
+    get:
+      summary: Get user's todos
+      description: Retrieves all todos for the specified user
+      tags:
+        - Todos
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: ID of the user whose todos to retrieve
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: User's todos retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TodoResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - user cannot access another user's todos
+        '404':
+          description: User not found
+        '500':
+          description: Internal server error
+    post:
+      summary: Create a new todo
+      description: Creates a new todo for the specified user
+      tags:
+        - Todos
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: ID of the user for whom to create the todo
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TodoCreateRequest'
+      responses:
+        '201':
+          description: Todo created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodoResponse'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - user cannot create todos for another user
+        '500':
+          description: Internal server error
+
+  /users/{user_id}/todos/{id}:
+    get:
+      summary: Get a specific todo
+      description: Retrieves a specific todo by ID for the specified user
+      tags:
+        - Todos
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: ID of the user who owns the todo
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          description: ID of the todo to retrieve
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Todo retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodoResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - user cannot access another user's todo
+        '404':
+          description: Todo or user not found
+        '500':
+          description: Internal server error
+    put:
+      summary: Update a todo
+      description: Updates a specific todo by ID for the specified user
+      tags:
+        - Todos
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: ID of the user who owns the todo
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          description: ID of the todo to update
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TodoUpdateRequest'
+      responses:
+        '200':
+          description: Todo updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodoResponse'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - user cannot update another user's todo
+        '404':
+          description: Todo or user not found
+        '500':
+          description: Internal server error
+    delete:
+      summary: Delete a todo
+      description: Deletes a specific todo by ID for the specified user
+      tags:
+        - Todos
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: ID of the user who owns the todo
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          description: ID of the todo to delete
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Todo deleted successfully
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden - user cannot delete another user's todo
+        '404':
+          description: Todo or user not found
+        '500':
+          description: Internal server error
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    UserRegistrationRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          description: User's email address
+          example: "user@example.com"
+        password:
+          type: string
+          minLength: 8
+          description: User's password (min 8 chars, with uppercase, lowercase, number, special char)
+          example: "SecurePassword123!"
+
+    UserLoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          description: User's email address
+          example: "user@example.com"
+        password:
+          type: string
+          description: User's password
+          example: "SecurePassword123!"
+
+    UserResponse:
+      type: object
+      required:
+        - id
+        - email
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the user
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        email:
+          type: string
+          format: email
+          description: User's email address
+          example: "user@example.com"
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when user account was created
+          example: "2026-01-18T10:00:00Z"
+
+    LoginResponse:
+      type: object
+      required:
+        - access_token
+        - token_type
+      properties:
+        access_token:
+          type: string
+          description: JWT access token
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        token_type:
+          type: string
+          description: Type of the token
+          example: "bearer"
+
+    TodoCreateRequest:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          maxLength: 255
+          description: Title of the todo
+          example: "Complete project"
+        description:
+          type: string
+          description: Optional detailed description of the todo
+          example: "Finish the todo application project"
+        completed:
+          type: boolean
+          default: false
+          description: Whether the todo is completed
+
+    TodoUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 255
+          description: Updated title of the todo
+          example: "Complete project"
+        description:
+          type: string
+          description: Updated description of the todo
+          example: "Finish the todo application project"
+        completed:
+          type: boolean
+          description: Updated completion status of the todo
+
+    TodoResponse:
+      type: object
+      required:
+        - id
+        - user_id
+        - title
+        - completed
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique identifier for the todo
+          example: "550e8400-e29b-41d4-a716-446655440001"
+        user_id:
+          type: string
+          format: uuid
+          description: ID of the user who owns the todo
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        title:
+          type: string
+          maxLength: 255
+          description: Title of the todo
+          example: "Complete project"
+        description:
+          type: string
+          description: Optional detailed description of the todo
+          example: "Finish the todo application project"
+        completed:
+          type: boolean
+          description: Whether the todo is completed
+          example: false
+        created_at:
+          type: string
+          format: date-time
+          description: Timestamp when todo was created
+          example: "2026-01-18T10:00:00Z"
+        updated_at:
+          type: string
+          format: date-time
+          description: Timestamp when todo was last updated
+          example: "2026-01-18T10:00:00Z"
+
+    ErrorResponse:
+      type: object
+      required:
+        - detail
+      properties:
+        detail:
+          type: string
+          description: Error message
+          example: "Invalid input parameters"
