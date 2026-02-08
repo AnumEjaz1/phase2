@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import Optional, List
 from sqlmodel import SQLModel, Field, Relationship, Column, DateTime
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 import uuid
 
 

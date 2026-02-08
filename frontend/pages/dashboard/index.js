@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import useAuth from '../../src/hooks/useAuth';
 import TodoList from '../../src/components/todos/list';
 import TodoForm from '../../src/components/todos/form';
+import ChatInterface from '../../src/components/ChatInterface';
 import todoService from '../../src/services/todos';
 
 const DashboardPage = () => {
@@ -297,6 +298,16 @@ const DashboardPage = () => {
           </div>
         )}
       </main>
+
+      {/* Chat Interface Section */}
+      <div className="container mx-auto px-4 py-8">
+        <div className="bg-white/90 backdrop-blur-sm border-0 shadow-xl rounded-xl p-6">
+          <h2 className="text-3xl font-bold text-secondary-900 mb-6">AI Assistant Chat</h2>
+          <div className="h-[500px]">
+            <ChatInterface userId={currentUser?.sub} />
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

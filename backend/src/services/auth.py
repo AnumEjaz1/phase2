@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from sqlmodel import Session, select
 from passlib.context import CryptContext
@@ -45,6 +45,10 @@ def get_password_hash(password: str) -> str:
     Returns:
         Hashed password
     """
+    # Check password length to prevent bcrypt 72-byte limitation error
+    if len(password.encode('utf-8')) > 72:
+        raise ValueError("Password cannot be longer than 72 bytes")
+    
     return pwd_context.hash(password)
 
 
@@ -83,9 +87,9 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     to_encode = data.copy()
 
     if expires_delta:
-        expire = datetime.utcnow() + expires_delta
+        expire = datetime.now(timezone.utc) + expires_delta
     else:
-        expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+        expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
 
     to_encode.update({"exp": expire})
 
@@ -138,7 +142,7 @@ def register_user(session: Session, user_create: UserCreate) -> User:
         Created User object
 
     Raises:
-        HTTPException: If email already exists
+        HTTPException: If email already exists or password is too long
     """
     # Check if user already exists
     statement = select(User).where(User.email == user_create.email)
@@ -151,7 +155,14 @@ def register_user(session: Session, user_create: UserCreate) -> User:
         )
 
     # Create new user
-    hashed_password = get_password_hash(user_create.password)
+    try:
+        hashed_password = get_password_hash(user_create.password)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
+
     db_user = User(
         email=user_create.email,
         password_hash=hashed_password

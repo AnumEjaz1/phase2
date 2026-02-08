@@ -3,7 +3,10 @@ from typing import Dict
 from ..core.security import get_current_user_from_token
 
 
-def verify_user_id_match(request: Request, current_user: Dict = Depends(get_current_user_from_token)) -> bool:
+def verify_user_id_match(
+    request: Request,
+    current_user: Dict = Depends(get_current_user_from_token)
+) -> bool:
     """
     Verify that the authenticated user's ID matches the requested user ID from the path.
 
@@ -17,18 +20,9 @@ def verify_user_id_match(request: Request, current_user: Dict = Depends(get_curr
     Raises:
         HTTPException: If user IDs don't match (403 Forbidden)
     """
-    # Extract the user_id from the path parameters
-    path_params = request.path_params
-    requested_user_id = path_params.get('user_id')
 
-    # For routes like /api/users/{user_id}/todos/{id}, we need to make sure we get the user_id
-    # The route pattern is /api/users/{user_id}/todos or /api/users/{user_id}/todos/{id}
-    if not requested_user_id:
-        # Extract from URL path if not in path_params
-        import re
-        match = re.search(r'/users/([^/]+)', str(request.url))
-        if match:
-            requested_user_id = match.group(1)
+    # Extract user_id from path
+    requested_user_id = request.path_params.get("user_id")
 
     if not requested_user_id:
         raise HTTPException(

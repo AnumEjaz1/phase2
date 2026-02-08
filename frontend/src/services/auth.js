@@ -1,38 +1,7 @@
 import axios from 'axios';
+import apiClient from './api';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api';
-
-const authInstance = axios.create({
-  baseURL: API_BASE_URL,
-});
-
-// Add a request interceptor to include the token in requests
-authInstance.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('access_token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
-
-// Add a response interceptor to handle token expiration
-authInstance.interceptors.response.use(
-  (response) => {
-    return response;
-  },
-  (error) => {
-    if (error.response?.status === 401) {
-      // Token might be expired, clear it
-      localStorage.removeItem('access_token');
-    }
-    return Promise.reject(error);
-  }
-);
 
 const authService = {
   /**
@@ -42,7 +11,7 @@ const authService = {
    */
   async signup(userData) {
     try {
-      const response = await authInstance.post('/auth/signup', userData);
+      const response = await apiClient.post('/auth/signup', userData);
       return response.data;
     } catch (error) {
       if (error.response) {
@@ -62,7 +31,7 @@ const authService = {
    */
   async signin(credentials) {
     try {
-      const response = await authInstance.post('/auth/signin', credentials);
+      const response = await apiClient.post('/auth/signin', credentials);
 
       // Store the token in localStorage
       if (response.data.access_token) {
@@ -87,7 +56,7 @@ const authService = {
    */
   async signout() {
     try {
-      await authInstance.post('/auth/signout');
+      await apiClient.post('/auth/signout');
     } catch (error) {
       console.error('Signout error:', error);
     } finally {

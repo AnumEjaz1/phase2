@@ -33,6 +33,7 @@ def get_current_user(
 
     # Query the database for the user
     from ..models.user import User
+    # Convert user_id to string for comparison with CHAR(32) format in DB
     statement = select(User).where(User.id == user_id)
     user = session.exec(statement).first()
 

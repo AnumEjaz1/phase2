@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -63,9 +63,9 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     to_encode = data.copy()
 
     if expires_delta:
-        expire = datetime.utcnow() + expires_delta
+        expire = datetime.now(timezone.utc) + expires_delta
     else:
-        expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+        expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
 
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
@@ -93,8 +93,10 @@ def verify_token(token: str) -> Optional[dict]:
 oauth2_scheme = HTTPBearer()
 
 
+from fastapi.security import HTTPAuthorizationCredentials
+
 def get_current_user_from_token(
-    token: str = Depends(oauth2_scheme)
+    token: HTTPAuthorizationCredentials = Depends(oauth2_scheme)
 ) -> dict:
     """
     Get the current user's information from the JWT token.

@@ -1,38 +1,4 @@
-import axios from 'axios';
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api';
-
-const todoInstance = axios.create({
-  baseURL: API_BASE_URL,
-});
-
-// Add a request interceptor to include the token in requests
-todoInstance.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('access_token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
-
-// Add a response interceptor to handle token expiration
-todoInstance.interceptors.response.use(
-  (response) => {
-    return response;
-  },
-  (error) => {
-    if (error.response?.status === 401) {
-      // Token might be expired, clear it
-      localStorage.removeItem('access_token');
-    }
-    return Promise.reject(error);
-  }
-);
+import apiClient from './api';
 
 const todoService = {
   /**
@@ -42,7 +8,7 @@ const todoService = {
    */
   async getUserTodos(userId) {
     try {
-      const response = await todoInstance.get(`/users/${userId}/todos`);
+      const response = await apiClient.get(`/users/${userId}/todos`);
       return response.data;
     } catch (error) {
       if (error.response) {
@@ -63,7 +29,7 @@ const todoService = {
    */
   async createUserTodo(userId, todoData) {
     try {
-      const response = await todoInstance.post(`/users/${userId}/todos`, todoData);
+      const response = await apiClient.post(`/users/${userId}/todos`, todoData);
       return response.data;
     } catch (error) {
       if (error.response) {
@@ -84,7 +50,7 @@ const todoService = {
    */
   async getUserTodoById(userId, todoId) {
     try {
-      const response = await todoInstance.get(`/users/${userId}/todos/${todoId}`);
+      const response = await apiClient.get(`/users/${userId}/todos/${todoId}`);
       return response.data;
     } catch (error) {
       if (error.response) {
@@ -106,7 +72,7 @@ const todoService = {
    */
   async updateUserTodo(userId, todoId, todoData) {
     try {
-      const response = await todoInstance.put(`/users/${userId}/todos/${todoId}`, todoData);
+      const response = await apiClient.put(`/users/${userId}/todos/${todoId}`, todoData);
       return response.data;
     } catch (error) {
       if (error.response) {
@@ -127,7 +93,7 @@ const todoService = {
    */
   async deleteUserTodo(userId, todoId) {
     try {
-      await todoInstance.delete(`/users/${userId}/todos/${todoId}`);
+      await apiClient.delete(`/users/${userId}/todos/${todoId}`);
     } catch (error) {
       if (error.response) {
         throw new Error(error.response.data.detail || 'Failed to delete todo');
